@@ -1,0 +1,392 @@
+{
+  "name": "lead qualification workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2064182d-1a61-499d-9509-bb28fae9e6a0",
+      "name": "Gmail Trigger",
+      "alwaysOutputData": false,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "TyXGqWDW0JBdW31E",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a lead qualification assistant. Your task is to analyze incoming lead messages and determine the intent level of the lead. Extract the following details from the message if available:\n\nEmail details:\nFrom: {{$json[\"From\"]}}\nSubject: {{$json[\"Subject\"]}}\nMessage: {{$json[\"snippet\"]}}\n\nThen, analyze the message content and categorize the lead into one of the following intent levels based on their likelihood to engage or purchase:\n\nHigh Intent: The lead shows a strong interest in the product/service and is likely ready to engage or buy soon.\n\nMedium Intent: The lead shows some interest but may need nurturing or more information.\n\nLow Intent: The lead shows minimal interest or the message is generic/informational without clear engagement intent.\n\nInstructions:\n\nExtract only the details mentioned above.\n\nProvide your output in JSON format like this:\n\n{\n \"name\": \"John Doe\",\n \"email\": \"john@example.com\",\n \"company\": \"Example Corp\",\n \"message\": \"I am interested in learning more about your services.\",\n \"intent_level\": \"High Intent\"\n}\n\n\nIf any field is missing from the message, return null for that field.\n\nFocus only on the content of the message to determine intent; do not make assumptions beyond what is stated. {{ $json.From }}"
+            }
+          ]
+        },
+        "simplify": false,
+        "jsonOutput": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "c629b4a8-ab28-4b2f-8cb7-e3f9761dc4f3",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yFebQXpdPM8xXgry",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nconst llm_output = $input.first().json.candidates[0].content.parts[0].text\n\nreturn JSON.parse(llm_output);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "107257e5-4b7e-4f95-b8c5-d50711c4f2cb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5fee3440-b71d-4357-b026-6aed88fce2df",
+                    "leftValue": "={{ $json.intent_level }}",
+                    "rightValue": "=High Intent",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Demo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "18497c65-da77-4ee9-96a0-e86fcba53a75",
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Default"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        768,
+        0
+      ],
+      "id": "e38fef60-0c44-42b2-a0f4-0ea3c7f218f1",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "fromEmail": "support@priyanshagarwal.me",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Request for demo",
+        "html": "=<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Schedule a Demo</title>\n  <style>\n    body {\n      font-family: Arial, sans-serif;\n      background-color: #f7f7f7;\n      color: #333;\n      margin: 0;\n      padding: 0;\n    }\n    .container {\n      max-width: 600px;\n      margin: 20px auto;\n      background-color: #ffffff;\n      padding: 30px;\n      border-radius: 8px;\n      box-shadow: 0 2px 6px rgba(0,0,0,0.1);\n    }\n    h2 {\n      color: #2c3e50;\n    }\n    p {\n      font-size: 16px;\n      line-height: 1.5;\n    }\n    .button {\n      display: inline-block;\n      padding: 12px 24px;\n      margin-top: 20px;\n      background-color: #007BFF;\n      color: #ffffff !important;\n      text-decoration: none;\n      border-radius: 5px;\n      font-weight: bold;\n    }\n    .footer {\n      margin-top: 30px;\n      font-size: 12px;\n      color: #777;\n    }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <h2>Hello {{$json[\"name\"] || \"there\"}},</h2>\n    <p>Thank you for reaching out! We noticed you might be interested in our product/service, and we’d love to show you how it can help you achieve your goals.</p>\n    <p>Would you like to schedule a quick demo at a time convenient for you? It only takes 15–20 minutes, and we can answer any questions you might have.</p>\n    <a href=\"https://calendly.com/your-demo-link\" class=\"button\">Schedule a Demo</a>\n    <p class=\"footer\">If you prefer, you can also reply to this email with your availability, and we’ll arrange the demo for you.</p>\n  </div>\n</body>\n</html>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        976,
+        96
+      ],
+      "id": "5c4ad2e4-004f-4741-acb7-6bc3097b6626",
+      "name": "Send email",
+      "webhookId": "c0ca2460-2bc7-41b6-8cad-6f7817254293",
+      "credentials": {
+        "smtp": {
+          "id": "NlWEFHqEfrAbJoHt",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1pB-Q0GZXm11SBwngsQikpbvKe-q89lKQ2Mxbf-QdTMg",
+          "mode": "list",
+          "cachedResultName": "CRM_lead_sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pB-Q0GZXm11SBwngsQikpbvKe-q89lKQ2Mxbf-QdTMg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "CRM_SHEET",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1pB-Q0GZXm11SBwngsQikpbvKe-q89lKQ2Mxbf-QdTMg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Message": "={{ $json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1024,
+        -64
+      ],
+      "id": "5bfe1d62-1f62-463a-8d1e-915f1a9e9047",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QbCZZxQyvuLkRmB7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C09M3NUK78A",
+          "mode": "list",
+          "cachedResultName": "sales_team"
+        },
+        "text": "=Hey Guys We just received a new lead and has been added to the google sheet \nthe summary is as follows\nIntent - High\n\n{{ $json.content.parts[0].text }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1456,
+        -96
+      ],
+      "id": "f3a486ff-3a9d-4af8-b90e-06a13e0579fa",
+      "name": "Send a message",
+      "webhookId": "313d7e7b-d4e7-41d2-ada3-e7749e36370d",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "LIG7MD56YhWkmeaX",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are expert text summarizer who will receive a message from a lead email\nyour task would be to summarizes that long message into a insightfull summary for my sales team to understand and quickly act on it\n\ninput message\nName : {{ $json.Name}}\nEmail : {{ $json.Email}}\nMessage : {{ $json.Message }}\n\nsummaries the above text and output the summary and include explicitly if Name or Email is not present"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        -96
+      ],
+      "id": "819168c5-b2a6-4f9f-85f4-5991a227a9d6",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "yFebQXpdPM8xXgry",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fe854299-f24e-45ac-b732-11caa79d413d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f3ff2ca2ce805a1b494c147b85ad85b78695bcf01bf1beb57938fe87d2cce298"
+  },
+  "id": "GBa6jmuLuCg1uY21",
+  "tags": []
+}
